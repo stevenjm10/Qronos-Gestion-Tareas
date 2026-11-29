@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+    <head>
+
+        <meta charset="UTF-8">
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+
+        <title>Qronos - Estudiante</title>
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+
+
+        <style>
+
+            body {
+                background-color: #f0f2f5;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                padding-bottom: 80px;
+            }
+
+
+
+            .digital-id-card {
+
+                background: white;
+
+                border-radius: 20px;
+
+                padding: 30px;
+
+                text-align: center;
+
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+
+                border-top: 5px solid #0d6efd;
+
+            }
+
+
+
+            .student-name {
+                font-weight: bold;
+                font-size: 1.2rem;
+                margin-top: 10px;
+                color: #333;
+            }
+
+            .student-email {
+                color: #6c757d;
+                font-size: 0.9rem;
+                margin-bottom: 15px;
+            }
+
+
+
+            #qr-container {
+
+                width: 250px;
+
+                height: 250px;
+
+                margin: 0 auto;
+
+                display: flex;
+
+                align-items: center;
+
+                justify-content: center;
+
+                background-color: #f8f9fa;
+
+                border: 1px dashed #dee2e6;
+
+                border-radius: 10px;
+
+                overflow: hidden;
+
+            }
+
+
+
+            #img-qr {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+            }
+
+
+            @keyframes pulse-blue {
+
+                0% {
+                    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.7);
+                }
+
+                70% {
+                    box-shadow: 0 0 0 10px rgba(13, 110, 253, 0);
+                }
+
+                100% {
+                    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
+                }
+
+            }
+
+            .btn-pulse {
+                animation: pulse-blue 2s infinite;
+            }
+
+
+
+            /* Ajuste para que la tabla tenga scroll si es muy larga */
+
+            .table-responsive {
+                max-height: 500px;
+                overflow-y: auto;
+            }
+
+            thead.sticky-top th {
+                background-color: #f8f9fa;
+                position: sticky;
+                top: 0;
+                z-index: 1;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+
+            <div class="container">
+
+                <span class="navbar-brand fw-bold"><i class="bi bi-mortarboard-fill"></i> Qronos Estudiante</span>
+
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">
+
+                    <i class="bi bi-box-arrow-right"></i> Salir
+
+                </button>
+
+            </div>
+
+        </nav>
+
+
+        <div class="container">
+
+            <div class="row gy-4"> 
+
+                <div class="col-12 col-md-5 col-lg-4">
+
+                    <div class="digital-id-card">
+
+                        <h5 class="text-uppercase text-muted small fw-bold mb-3">Mi Pase de Asistencia</h5>
+
+
+
+                        <h3 class="student-name" id="display-name">Cargando...</h3>
+
+                        <p class="student-email" id="display-email">...</p>
+
+
+                        <div id="zona-boton" class="my-4">
+
+                            <button onclick="activarQR()" class="btn btn-primary w-100 py-3 fw-bold btn-pulse">
+
+                                <i class="bi bi-qr-code-scan"></i> GENERAR CÓDIGO QR
+
+                            </button>
+
+                            <p class="small text-muted mt-2">Presiona cuando el profesor lo solicite</p>
+
+                        </div>
+
+
+                        <div id="zona-qr" style="display: none;">
+
+                            <div class="alert alert-warning small py-1 mb-3">
+
+                                <i class="bi bi-clock-history"></i> Cambia en: <span id="contador" class="fw-bold">15</span>s
+
+                            </div>
+
+
+                            <div id="qr-container" class="mb-3">
+
+                                <div id="spinner-qr" class="spinner-border text-primary" role="status"></div>
+
+                                <img id="img-qr" alt="Tu Código QR" style="display:none;">
+
+                            </div>
+
+
+                            <div class="alert alert-info small py-1 mb-2">
+
+                                <i class="bi bi-shield-check me-1"></i> Token seguro activo
+
+                            </div>
+
+
+                            <button onclick="detenerQR()" class="btn btn-outline-danger btn-sm w-100 mt-2">
+
+                                <i class="bi bi-stop-circle"></i> Ocultar QR
+
+                            </button>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+
+                <div class="col-12 col-md-7 col-lg-8">
+
+                    <div class="card shadow-sm border-0 h-100">
+
+                        <div class="card-header bg-white py-3">
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                                <h5 class="m-0 fw-bold text-primary"><i class="bi bi-calendar-check"></i> Mi Historial</h5>
+
+                                <button class="btn btn-sm btn-light border" onclick="cargarHistorial()">
+
+                                    <i class="bi bi-arrow-clockwise"></i> Actualizar
+
+                                </button>
+
+                            </div>
+
+
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light"><i class="bi bi-filter"></i> Filtrar por:</span>
+
+                                <select id="filtro-materia" class="form-select" onchange="cargarHistorial()">
+
+                                    <option value="">Todas las materias</option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <div class="card-body p-0">
+
+                            <div class="table-responsive">
+
+                                <table class="table table-hover align-middle mb-0">
+
+                                    <thead class="table-light sticky-top">
+
+                                        <tr>
+
+                                            <th>Materia</th>
+
+                                            <th>Fecha</th>
+
+                                            <th>Estado</th>
+
+                                            <th>Docente</th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody id="tabla-historial">
+
+                                        <tr><td colspan="4" class="text-center py-4 text-muted">Cargando historial...</td></tr>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <script>
+
+            const userData = JSON.parse(localStorage.getItem('user'));
+
+            if (!userData || userData.role !== 'ESTUDIANTE')
+                window.location.href = 'index.html';
+
+
+            document.getElementById('display-email').innerText = userData.email;
+
+            document.getElementById('display-name').innerText = userData.nombre || "Estudiante";
+
+
+            let intervaloQR;
+
+            let intervaloContador;
+
+            let segundosRestantes = 15;
+
+
+            // --- CARGAR MATERIAS EN EL SELECT (NUEVO) ---
+
+            async function cargarMisMaterias() {
+
+                try {
+
+                    const response = await fetch('/api/estudiante/mis-materias', {
+
+                        headers: {'Authorization': 'Bearer ' + userData.token}
+
+                    });
+
+                    if (response.ok) {
+
+                        const materias = await response.json();
+
+                        const select = document.getElementById('filtro-materia');
+
+
+
+                        select.innerHTML = '<option value="">Todas las materias</option>';
+
+                        materias.forEach(m => {
+
+                            const option = document.createElement('option');
+
+                            option.value = m.id;
+
+                            option.text = `${m.codigo} - ${m.nombre}`;
+
+                            select.appendChild(option);
+
+                        });
+
+                    }
+
+                } catch (e) {
+                    console.error("Error cargando materias", e);
+                }
+
+            }
+
+
+            // --- LÓGICA DE QR (INTACTA) ---
+
+            function activarQR() {
+
+                document.getElementById('zona-boton').style.display = 'none';
+
+                document.getElementById('zona-qr').style.display = 'block';
+
+                cargarImagenQR();
+
+                intervaloQR = setInterval(cargarImagenQR, 15000);
+
+            }
+
+
+            function detenerQR() {
+
+                clearInterval(intervaloQR);
+
+                clearInterval(intervaloContador);
+
+                document.getElementById('zona-qr').style.display = 'none';
+
+                document.getElementById('zona-boton').style.display = 'block';
+
+                document.getElementById('img-qr').style.display = 'none';
+
+                document.getElementById('spinner-qr').style.display = 'block';
+
+            }
+
+
+            async function cargarImagenQR() {
+
+                reiniciarContadorVisual();
+
+                const imgTag = document.getElementById('img-qr');
+
+                const spinner = document.getElementById('spinner-qr');
+
+
+
+                try {
+
+                    const response = await fetch('/api/estudiante/mi-qr', {
+
+                        method: 'GET',
+
+                        headers: {'Authorization': 'Bearer ' + userData.token}
+
+                    });
+
+
+                    if (response.ok) {
+
+                        const blob = await response.blob();
+
+                        const imgUrl = URL.createObjectURL(blob);
+
+                        imgTag.src = imgUrl;
+
+                        imgTag.onload = () => {
+
+                            spinner.style.display = 'none';
+
+                            imgTag.style.display = 'block';
+
+                            imgTag.style.opacity = '1';
+
+                        };
+
+                    }
+
+                } catch (error) {
+                    console.error("Error de conexión", error);
+                }
+
+            }
+
+
+            function reiniciarContadorVisual() {
+
+                clearInterval(intervaloContador);
+
+                segundosRestantes = 15;
+
+                document.getElementById('contador').innerText = segundosRestantes;
+
+                intervaloContador = setInterval(() => {
+
+                    segundosRestantes--;
+
+                    if (segundosRestantes >= 0)
+                        document.getElementById('contador').innerText = segundosRestantes;
+
+                }, 1000);
+
+            }
+
+
+            // --- HISTORIAL CON FILTRO (MODIFICADO) ---
+
+            async function cargarHistorial() {
+
+                const materiaId = document.getElementById('filtro-materia').value;
+
+                let url = '/api/estudiante/historial';
+
+                if (materiaId)
+                    url += `?materiaId=${materiaId}`;
+
+
+                try {
+
+                    const response = await fetch(url, {headers: {'Authorization': 'Bearer ' + userData.token}});
+
+                    const tbody = document.getElementById('tabla-historial');
+
+                    if (response.ok) {
+
+                        const historial = await response.json();
+
+                        tbody.innerHTML = '';
+
+                        if (historial.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">No hay registros.</td></tr>';
+                            return;
+                        }
+
+
+
+                        historial.forEach(item => {
+
+                            const f = new Date(item.fecha); // Nota: En tu DTO usas 'fecha' (AsistenciaResponse.getFechaRegistro)
+
+                            const fStr = f.toLocaleDateString() + ' ' + f.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+
+                            let b = 'bg-success', i = '<i class="bi bi-check-circle"></i>';
+
+                            if (item.estado === 'ATRASO') {
+                                b = 'bg-warning text-dark';
+                                i = '<i class="bi bi-clock-history"></i>';
+                            }
+
+                            if (item.estado === 'FALTA') {
+                                b = 'bg-danger';
+                                i = '<i class="bi bi-x-circle"></i>';
+                            }
+
+                            if (item.estado === 'JUSTIFICADO') {
+                                b = 'bg-info text-dark';
+                                i = '<i class="bi bi-file-medical"></i>';
+                            }
+
+
+
+                            tbody.innerHTML += `<tr><td class="fw-bold text-primary">${item.nombreMateria || 'Mat'}</td><td class="small">${fStr}</td><td><span class="badge ${b}">${i} ${item.estado}</span></td><td class="small text-muted">${item.nombreDocente || '-'}</td></tr>`;
+
+                        });
+
+                    }
+
+                } catch (e) {
+                    console.error(e);
+                }
+
+            }
+
+
+
+            function logout() {
+                localStorage.removeItem('user');
+                window.location.href = 'index.html';
+            }
+
+
+
+            // Inicializar
+
+            cargarMisMaterias();
+
+            cargarHistorial();
+
+        </script>
+
+
+    </body>
+
+</html>

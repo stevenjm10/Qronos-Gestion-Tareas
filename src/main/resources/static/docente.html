@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+
+    <title>Qronos - Docente</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    
+
+    <style>
+
+        body { background-color: #f8f9fa; padding-bottom: 60px; }
+
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; background: black; }
+
+        #reader video { object-fit: cover; width: 100% !important; height: auto !important; }
+
+        .swal2-container { z-index: 20000 !important; }
+
+    </style>
+
+</head>
+
+<body>
+
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+
+    <div class="container">
+
+        <span class="navbar-brand fw-bold">👨‍🏫 Qronos Docente</span>
+
+        <div class="d-flex align-items-center">
+
+            <span class="text-light me-3 d-none d-md-block" id="docente-nombre">...</span>
+
+            <button onclick="logout()" class="btn btn-outline-danger btn-sm">Salir</button>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+<div class="container mt-4">
+
+    
+
+    <div class="card shadow-sm border-warning">
+
+        <div class="card-header bg-warning text-dark fw-bold">
+
+            📷 Control de Asistencia (En Vivo)
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row align-items-end g-2 mb-3">
+
+                <div class="col-8 col-md-8">
+
+                    <label class="form-label small text-muted">Selecciona la Materia</label>
+
+                    <select id="select-materia" class="form-select">
+
+                        <option selected disabled>Cargando tus materias...</option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-4 col-md-4">
+
+                    <button onclick="iniciarClase()" class="btn btn-dark w-100">Iniciar Clase</button>
+
+                </div>
+
+            </div>
+
+
+            <div id="zona-escaneo" style="display:none;">
+
+                <hr>
+
+                <div class="row">
+
+                    <div class="col-12 col-md-6 mb-3">
+
+                        <div class="card bg-black text-white">
+
+                            <div class="card-body p-1">
+
+                                <div id="reader"></div>
+
+                            </div>
+
+                            <div class="card-footer text-center py-1">
+
+                                <small>Apunta al QR del estudiante</small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-12 col-md-6">
+
+                        <div id="resultado-envivo" class="alert alert-secondary text-center fw-bold p-2 mb-2">
+
+                            Esperando escaneo...
+
+                        </div>
+
+                        <h6 class="text-muted small">Últimos registros en esta sesión:</h6>
+
+                        <ul id="lista-asistentes" class="list-group shadow-sm" style="max-height: 250px; overflow-y: auto;">
+
+                        </ul>
+
+                        <button onclick="finalizarClase()" class="btn btn-danger w-100 mt-3 py-2 fw-bold shadow-sm">
+
+                            <i class="bi bi-stop-circle-fill"></i> Finalizar y Guardar
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="card shadow-sm border-secondary mt-4">
+
+        <div class="card-header bg-secondary text-white fw-bold">
+
+            📂 Historial de Listas Pasadas
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-2">
+
+                <div class="col-12 col-md-5">
+
+                    <label class="form-label small text-muted">Materia</label>
+
+                    <select id="historial-materia" class="form-select" onchange="cargarFechasSesiones()">
+
+                        <option selected disabled>-- Selecciona Materia --</option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-12 col-md-5">
+
+                    <label class="form-label small text-muted">Fecha de Clase</label>
+
+                    <select id="historial-fecha" class="form-select" disabled>
+
+                        <option selected disabled>-- Primero elige materia --</option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-12 col-md-2 d-flex align-items-end">
+
+                    <button class="btn btn-outline-dark w-100" onclick="verListaHistorial()">
+
+                        <i class="bi bi-search"></i> Ver Lista
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="modal fade" id="modalGestion" aria-hidden="true">
+
+  <div class="modal-dialog modal-lg">
+
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+
+        <h5 class="modal-title">📋 Lista de Estudiantes</h5>
+
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>Estudiante</th>
+
+                        <th>Hora</th>
+
+                        <th>Estado</th>
+
+                        <th>Acciones</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="tabla-gestion-body">
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer justify-content-between">
+
+        <button type="button" class="btn btn-success fw-bold" onclick="descargarExcel()">
+
+            <i class="bi bi-file-earmark-excel"></i> Descargar Excel
+
+        </button>
+
+        
+
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+    const userData = JSON.parse(localStorage.getItem('user'));
+
+    
+
+    if (!userData || userData.role !== 'DOCENTE') {
+
+        window.location.href = 'index.html';
+
+    }
+
+    
+
+    document.getElementById('docente-nombre').innerText = userData.email;
+
+
+    let html5QrcodeScanner;
+
+    let isProcessing = false;
+
+    let datosAsistenciaCache = []; // Variable global para guardar los datos y exportarlos
+
+
+    cargarMisMaterias();
+
+
+    async function cargarMisMaterias() {
+
+        try {
+
+            const response = await fetch('/api/docente/mis-materias', {
+
+                headers: { 'Authorization': 'Bearer ' + userData.token }
+
+            });
+
+            
+
+            if (response.ok) {
+
+                const materias = await response.json();
+
+                const selectScanner = document.getElementById('select-materia');
+
+                const selectHistorial = document.getElementById('historial-materia');
+
+                
+
+                if (materias.length === 0) {
+
+                    selectScanner.innerHTML = '<option disabled>No tienes materias asignadas</option>';
+
+                    return;
+
+                }
+
+
+                const opcionDefault = '<option selected disabled value="">-- Selecciona una --</option>';
+
+                selectScanner.innerHTML = opcionDefault;
+
+                selectHistorial.innerHTML = opcionDefault;
+
+
+                materias.forEach(m => {
+
+                    const opt1 = document.createElement('option');
+
+                    opt1.value = m.id;
+
+                    opt1.text = `${m.codigo} - ${m.nombre}`;
+
+                    selectScanner.appendChild(opt1);
+
+
+                    const opt2 = document.createElement('option');
+
+                    opt2.value = m.id;
+
+                    opt2.text = `${m.codigo} - ${m.nombre}`;
+
+                    selectHistorial.appendChild(opt2);
+
+                });
+
+            }
+
+        } catch (e) { console.error("Error cargando materias", e); }
+
+    }
+
+
+    async function iniciarClase() {
+
+        const materiaId = document.getElementById('select-materia').value;
+
+        if(!materiaId || materiaId === "") {
+
+            Swal.fire('Atención', 'Por favor selecciona una materia primero.', 'warning');
+
+            return;
+
+        }
+
+
+        try {
+
+            const response = await fetch(`/api/docente/sesiones/iniciar?materiaId=${materiaId}`, {
+
+                method: 'POST',
+
+                headers: { 'Authorization': 'Bearer ' + userData.token }
+
+            });
+
+
+            if (response.ok) {
+
+                const sesion = await response.json();
+
+                localStorage.setItem('sesionActiva', sesion.id);
+
+                
+
+                document.getElementById('zona-escaneo').style.display = 'block';
+
+                document.getElementById('select-materia').disabled = true;
+
+                
+
+                Swal.fire({
+
+                    icon: 'success',
+
+                    title: 'Clase Iniciada',
+
+                    text: 'Cámara activada.',
+
+                    timer: 1500,
+
+                    showConfirmButton: false
+
+                });
+
+
+                iniciarCamara();
+
+                setTimeout(() => { document.getElementById('zona-escaneo').scrollIntoView({ behavior: 'smooth' }); }, 500);
+
+            } else {
+
+                Swal.fire('Error', 'No se pudo iniciar la sesión.', 'error');
+
+            }
+
+        } catch (e) { Swal.fire('Error', 'Error de conexión.', 'error'); }
+
+    }
+
+
+    function iniciarCamara() {
+
+        html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+
+    }
+
+
+    async function onScanSuccess(decodedText) {
+
+        if (isProcessing) return;
+
+        isProcessing = true;
+
+        
+
+        const resultadoDiv = document.getElementById('resultado-envivo');
+
+        resultadoDiv.className = "alert alert-info fw-bold p-2 mb-2";
+
+        resultadoDiv.innerText = "⏳ Procesando...";
+
+
+        await registrarAsistencia(decodedText);
+
+        setTimeout(() => { isProcessing = false; }, 2000);
+
+    }
+
+
+    function onScanFailure(error) {}
+
+
+    async function registrarAsistencia(qrContent) {
+
+        const sesionId = localStorage.getItem('sesionActiva');
+
+        const resultadoDiv = document.getElementById('resultado-envivo');
+
+        const lista = document.getElementById('lista-asistentes');
+
+
+        try {
+
+            const response = await fetch('/api/docente/asistencia/registrar', {
+
+                method: 'POST',
+
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + userData.token },
+
+                body: JSON.stringify({ sesionId, qrContent })
+
+            });
+
+
+            const data = await response.json();
+
+
+            if (response.ok) {
+
+                if(data.estado === 'DUPLICADO') {
+
+                    resultadoDiv.className = "alert alert-warning fw-bold p-2 mb-2";
+
+                    resultadoDiv.innerHTML = `⚠️ ${data.estudianteNombre} (Ya registrado)`;
+
+                } else if (data.estado === 'EXPIRADO') {
+
+                    resultadoDiv.className = "alert alert-dark fw-bold p-2 mb-2";
+
+                    resultadoDiv.innerHTML = `⛔ QR CADUCADO. Genere uno nuevo.`;
+
+                } else {
+
+                    resultadoDiv.className = "alert alert-success fw-bold p-2 mb-2";
+
+                    resultadoDiv.innerHTML = `✅ ${data.estudianteNombre}`;
+
+                    
+
+                    const li = document.createElement("li");
+
+                    li.className = "list-group-item d-flex justify-content-between align-items-center small animate__animated animate__fadeIn";
+
+                    li.innerHTML = `${data.estudianteNombre} <span class="badge bg-success">OK</span>`;
+
+                    lista.prepend(li);
+
+                }
+
+            } else {
+
+                resultadoDiv.className = "alert alert-danger p-2 mb-2";
+
+                resultadoDiv.innerText = "❌ Error en el QR";
+
+            }
+
+        } catch (error) { 
+
+            console.error(error); 
+
+            resultadoDiv.innerText = "Error de conexión";
+
+        }
+
+    }
+
+
+    async function finalizarClase() {
+
+        const result = await Swal.fire({
+
+            title: '¿Terminar la clase?',
+
+            text: "Se cerrará el registro y se marcarán las faltas automáticas.",
+
+            icon: 'warning',
+
+            showCancelButton: true,
+
+            confirmButtonColor: '#3085d6',
+
+            cancelButtonColor: '#d33',
+
+            confirmButtonText: 'Sí, finalizar'
+
+        });
+
+
+        if (result.isConfirmed) {
+
+            const sesionId = localStorage.getItem('sesionActiva');
+
+            if(html5QrcodeScanner) html5QrcodeScanner.clear();
+
+            
+
+            try {
+
+                await fetch(`/api/docente/sesiones/finalizar?sesionId=${sesionId}`, {
+
+                    method: 'POST',
+
+                    headers: { 'Authorization': 'Bearer ' + userData.token }
+
+                });
+
+                await Swal.fire('Finalizado', 'Clase guardada exitosamente.', 'success');
+
+                window.location.reload();
+
+            } catch (e) { Swal.fire('Error', 'No se pudo finalizar.', 'error'); }
+
+        }
+
+    }
+
+
+    // --- FUNCIONES DE GESTIÓN Y EXCEL ---
+
+
+    async function cargarTablaGestion(sesionId) {
+
+        const tbody = document.getElementById('tabla-gestion-body');
+
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">Cargando...</td></tr>';
+
+
+        try {
+
+            const response = await fetch(`/api/docente/asistencia/sesion/${sesionId}`, {
+
+                headers: { 'Authorization': 'Bearer ' + userData.token }
+
+            });
+
+            const lista = await response.json();
+
+            
+
+            datosAsistenciaCache = lista; // GUARDAMOS LOS DATOS PARA EL EXCEL
+
+            
+
+            tbody.innerHTML = '';
+
+            
+
+            if(lista.length === 0) {
+
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Aún no hay registros.</td></tr>';
+
+                return;
+
+            }
+
+
+            lista.forEach(item => {
+
+                let colorBadge = 'bg-secondary';
+
+                if(item.estado === 'PRESENTE') colorBadge = 'bg-success';
+
+                if(item.estado === 'FALTA') colorBadge = 'bg-danger';
+
+                if(item.estado === 'ATRASO') colorBadge = 'bg-warning text-dark';
+
+                if(item.estado === 'JUSTIFICADO') colorBadge = 'bg-info text-dark';
+
+
+                const fila = `
+
+                    <tr>
+
+                        <td>${item.estudianteNombre}</td>
+
+                        <td>${new Date(item.horaRegistro).toLocaleTimeString()}</td>
+
+                        <td><span class="badge ${colorBadge}">${item.estado}</span></td>
+
+                        <td>
+
+                            <button class="btn btn-sm btn-outline-warning me-1" title="Editar" onclick="editarAsistencia(${item.id}, '${item.estudianteNombre}')">
+
+                                <i class="bi bi-pencil"></i>
+
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="eliminarAsistencia(${item.id})">
+
+                                <i class="bi bi-trash"></i>
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                `;
+
+                tbody.innerHTML += fila;
+
+            });
+
+        } catch (e) { console.error(e); }
+
+    }
+
+
+    // --- FUNCIÓN NUEVA: DESCARGAR EXCEL ---
+
+    function descargarExcel() {
+
+        if (!datosAsistenciaCache || datosAsistenciaCache.length === 0) {
+
+            Swal.fire('Error', 'No hay datos para exportar', 'error');
+
+            return;
+
+        }
+
+
+        // 1. Preparamos los datos limpios (sin cosas raras del sistema)
+
+        const datosLimpios = datosAsistenciaCache.map(item => ({
+
+            "Estudiante": item.estudianteNombre,
+
+            "Hora Registro": new Date(item.horaRegistro).toLocaleTimeString(),
+
+            "Fecha": new Date(item.horaRegistro).toLocaleDateString(),
+
+            "Estado": item.estado
+
+        }));
+
+
+        // 2. Creamos un "Libro" de Excel (Workbook)
+
+        const wb = XLSX.utils.book_new();
+
+        
+
+        // 3. Convertimos nuestros datos JSON a una "Hoja" (Worksheet)
+
+        const ws = XLSX.utils.json_to_sheet(datosLimpios);
+
+
+        // 4. Agregamos la hoja al libro
+
+        XLSX.utils.book_append_sheet(wb, ws, "Asistencia");
+
+
+        // 5. Generamos el nombre del archivo con la fecha de hoy
+
+        const nombreArchivo = `Reporte_Asistencia_${new Date().toISOString().slice(0,10)}.xlsx`;
+
+
+        // 6. Descargamos
+
+        XLSX.writeFile(wb, nombreArchivo);
+
+    }
+
+
+    // --- Lógica de Edición y Borrado ---
+
+    async function editarAsistencia(id, nombre) {
+
+        const modalElement = document.getElementById('modalGestion');
+
+        const modalInstance = bootstrap.Modal.getInstance(modalElement);
+
+        modalInstance.hide();
+
+
+        setTimeout(async () => {
+
+            const { value: nuevoEstado } = await Swal.fire({
+
+                title: `Editar estado de: ${nombre}`,
+
+                input: 'select',
+
+                inputOptions: {
+
+                    'PRESENTE': 'Presente',
+
+                    'FALTA': 'Falta Injustificada',
+
+                    'JUSTIFICADO': 'Falta Justificada',
+
+                    'ATRASO': 'Atraso'
+
+                },
+
+                inputPlaceholder: 'Selecciona el nuevo estado',
+
+                showCancelButton: true,
+
+                confirmButtonText: 'Guardar',
+
+                cancelButtonText: 'Cancelar',
+
+                didClose: () => { modalInstance.show(); }
+
+            });
+
+
+            if (nuevoEstado) {
+
+                try {
+
+                    await fetch(`/api/docente/asistencia/${id}?nuevoEstado=${nuevoEstado}`, {
+
+                        method: 'PUT',
+
+                        headers: { 'Authorization': 'Bearer ' + userData.token }
+
+                    });
+
+                    
+
+                    await Swal.fire({
+
+                        icon: 'success',
+
+                        title: '¡Actualizado!',
+
+                        text: `Estado cambiado a: ${nuevoEstado}`,
+
+                        timer: 1000,
+
+                        showConfirmButton: false
+
+                    });
+
+
+                    recargarTablaActual();
+
+                } catch (error) { Swal.fire('Error', 'No se pudo actualizar', 'error'); }
+
+            }
+
+        }, 300);
+
+    }
+
+
+    async function eliminarAsistencia(id) {
+
+        const result = await Swal.fire({
+
+            title: '¿Estás seguro?',
+
+            text: "Se borrará este registro.",
+
+            icon: 'warning',
+
+            showCancelButton: true,
+
+            confirmButtonColor: '#d33',
+
+            confirmButtonText: 'Sí, borrar'
+
+        });
+
+
+        if (result.isConfirmed) {
+
+            await fetch(`/api/docente/asistencia/${id}`, {
+
+                method: 'DELETE',
+
+                headers: { 'Authorization': 'Bearer ' + userData.token }
+
+            });
+
+            
+
+            recargarTablaActual();
+
+            Swal.fire('Eliminado', '', 'success');
+
+        }
+
+    }
+
+
+    function recargarTablaActual() {
+
+        const sesionActiva = localStorage.getItem('sesionActiva');
+
+        const sesionHistorial = document.getElementById('historial-fecha').value;
+
+        if(sesionHistorial && !document.getElementById('historial-fecha').disabled) {
+
+             cargarTablaGestion(sesionHistorial);
+
+        } else if (sesionActiva) {
+
+             cargarTablaGestion(sesionActiva);
+
+        }
+
+    }
+
+
+    function logout() { localStorage.removeItem('user'); window.location.href = 'index.html'; }
+
+    
+
+    async function cargarFechasSesiones() {
+
+        const materiaId = document.getElementById('historial-materia').value;
+
+        const selectFecha = document.getElementById('historial-fecha');
+
+        
+
+        selectFecha.innerHTML = '<option>Cargando fechas...</option>';
+
+        selectFecha.disabled = true;
+
+
+        try {
+
+            const response = await fetch(`/api/docente/sesiones/historial?materiaId=${materiaId}`, {
+
+                headers: { 'Authorization': 'Bearer ' + userData.token }
+
+            });
+
+            
+
+            const sesiones = await response.json();
+
+            selectFecha.innerHTML = '<option selected disabled value="">-- Selecciona una fecha --</option>';
+
+            
+
+            if(sesiones.length === 0) {
+
+                selectFecha.innerHTML = '<option disabled>No hay clases registradas</option>';
+
+                return;
+
+            }
+
+
+            sesiones.forEach(s => {
+
+                const estado = s.activo ? " (En curso)" : "";
+
+                const option = document.createElement('option');
+
+                option.value = s.id;
+
+                option.text = s.fecha + estado;
+
+                selectFecha.appendChild(option);
+
+            });
+
+            selectFecha.disabled = false;
+
+
+        } catch (e) { console.error(e); }
+
+    }
+
+
+    function verListaHistorial() {
+
+        const sesionId = document.getElementById('historial-fecha').value;
+
+        if(!sesionId || sesionId === "") {
+
+            Swal.fire('Atención', 'Selecciona una fecha de clase primero', 'warning');
+
+            return;
+
+        }
+
+        cargarTablaGestion(sesionId);
+
+        const modal = new bootstrap.Modal(document.getElementById('modalGestion'));
+
+        modal.show();
+
+    }
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qronos - Iniciar Sesión</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        .brand-title {
+            color: #0d6efd;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <h2 class="text-center brand-title">Qronos ⏳</h2>
+    
+    <div class="mb-3">
+        <label for="email" class="form-label text-muted">Correo Institucional</label>
+        <input type="email" id="email" class="form-control form-control-lg" placeholder="usuario@uce.edu.ec">
+    </div>
+    
+    <div class="mb-4">
+        <label for="password" class="form-label text-muted">Contraseña</label>
+        <input type="password" id="password" class="form-control form-control-lg" placeholder="••••••">
+    </div>
+
+    <button onclick="login()" class="btn btn-primary w-100 btn-lg mb-3">Ingresar</button>
+    
+    <div id="error-msg" class="alert alert-danger text-center" style="display:none; font-size: 0.9rem;"></div>
+    
+    <hr class="my-4">
+    <p class="text-center text-muted small">Sistema de Control de Asistencia UCE</p>
+</div>
+
+<script>
+    // Limpiamos cualquier sesión previa al cargar el login
+    localStorage.removeItem('user');
+
+    async function login() {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const errorMsg = document.getElementById('error-msg');
+
+        // Resetear mensaje de error
+        errorMsg.style.display = 'none';
+
+        if (!email || !password) {
+            mostrarError("Por favor, completa todos los campos.");
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                
+                // 1. Guardar Token y Datos en LocalStorage
+                localStorage.setItem('user', JSON.stringify(data));
+                
+                // 2. Redirección Inteligente según el ROL
+                console.log("Rol detectado:", data.role); // Para depuración
+
+                if (data.role === 'ADMIN') {
+                    window.location.href = 'admin.html';
+                } else if (data.role === 'DOCENTE') {
+                    window.location.href = 'docente.html';
+                } else if (data.role === 'ESTUDIANTE') {
+                    window.location.href = 'estudiante.html';
+                } else {
+                    mostrarError("Error: Rol de usuario no reconocido.");
+                }
+
+            } else {
+                // Si el backend devuelve 403 o 401
+                mostrarError("Credenciales incorrectas. Intenta de nuevo.");
+            }
+        } catch (error) {
+            console.error(error);
+            mostrarError("Error de conexión con el servidor.");
+        }
+    }
+
+    function mostrarError(mensaje) {
+        const errorDiv = document.getElementById('error-msg');
+        errorDiv.innerText = mensaje;
+        errorDiv.style.display = 'block';
+    }
+
+    // Permitir login con la tecla Enter
+    document.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            login();
+        }
+    });
+</script>
+
+</body>
+</html>

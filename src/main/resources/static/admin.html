@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Qronos - Admin</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+</head>
+
+<body class="bg-light">
+
+
+<nav class="navbar navbar-dark bg-dark mb-3 shadow-sm">
+
+    <div class="container">
+
+        <span class="navbar-brand"><i class="bi bi-shield-lock-fill"></i> Admin Panel</span>
+
+        <button onclick="logout()" class="btn btn-outline-light btn-sm">Salir</button>
+
+    </div>
+
+</nav>
+
+
+<div class="container">
+
+    
+
+    <ul class="nav nav-pills nav-fill mb-4 bg-white p-2 rounded shadow-sm" id="adminTabs" role="tablist">
+
+        <li class="nav-item">
+
+            <button class="nav-link active" onclick="showSection('users')"><i class="bi bi-people"></i> Usuarios</button>
+
+        </li>
+
+        <li class="nav-item">
+
+            <button class="nav-link" onclick="showSection('materias')"><i class="bi bi-book"></i> Materias</button>
+
+        </li>
+
+        <li class="nav-item">
+
+            <button class="nav-link" onclick="showSection('inscripciones')"><i class="bi bi-pen"></i> Inscribir</button>
+
+        </li>
+
+    </ul>
+
+
+    <div id="sec-users">
+
+        <div class="card shadow-sm border-0 mb-4">
+
+            <div class="card-body">
+
+                <h5 class="card-title text-primary"><i class="bi bi-person-plus"></i> Crear Usuario</h5>
+
+                <hr>
+
+                <div class="row g-2">
+
+                    <div class="col-12"><input id="u-nombre" class="form-control" placeholder="Nombre Completo"></div>
+
+                    <div class="col-12 col-md-6"><input id="u-email" type="email" class="form-control" placeholder="Email"></div>
+
+                    <div class="col-6 col-md-3"><input id="u-pass" type="password" class="form-control" placeholder="Pass"></div>
+
+                    <div class="col-6 col-md-3">
+
+                        <select id="u-rol" class="form-select">
+
+                            <option value="ESTUDIANTE">Estudiante</option>
+
+                            <option value="DOCENTE">Docente</option>
+
+                            <option value="ADMIN">Admin</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-12 mt-3"><button onclick="crearUsuario()" class="btn btn-primary w-100">Guardar Usuario</button></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-white">
+
+                <ul class="nav nav-tabs card-header-tabs">
+
+                    <li class="nav-item"><button class="nav-link active" onclick="cargarListaUsuarios('ESTUDIANTE', this)">🎓 Estudiantes</button></li>
+
+                    <li class="nav-item"><button class="nav-link" onclick="cargarListaUsuarios('DOCENTE', this)">👨‍🏫 Docentes</button></li>
+
+                    <li class="nav-item"><button class="nav-link" onclick="cargarListaUsuarios('ADMIN', this)">🛡️ Admins</button></li>
+
+                </ul>
+
+            </div>
+
+            
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+
+                    <table class="table table-hover mb-0 align-middle">
+
+                        <thead class="table-light sticky-top" style="z-index: 1;">
+
+                            <tr>
+
+                                <th class="ps-4">Nombre</th>
+
+                                <th>Email</th>
+
+                                <th>Info</th>
+
+                                <th class="text-end pe-4">Acciones</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabla-usuarios">
+
+                            </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div id="sec-materias" style="display:none;">
+
+        <div class="card shadow-sm border-0 mb-4">
+
+            <div class="card-body">
+
+                <h5 class="card-title text-success"><i class="bi bi-journal-plus"></i> Nueva Materia</h5>
+
+                <hr>
+
+                <div class="row g-2">
+
+                    <div class="col-12"><input id="m-nombre" class="form-control" placeholder="Nombre Materia"></div>
+
+                    <div class="col-6"><input id="m-codigo" class="form-control" placeholder="Código (ej: CS1)"></div>
+
+                    <div class="col-6"><input id="m-docente" class="form-control" placeholder="Email Docente"></div>
+
+                    <div class="col-12 mt-3"><button onclick="crearMateria()" class="btn btn-success w-100">Asignar Materia</button></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-white fw-bold text-secondary">📚 Lista de Materias Existentes</div>
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+
+                    <table class="table table-hover mb-0 align-middle">
+
+                        <thead class="table-light sticky-top" style="z-index: 1;">
+
+                            <tr>
+
+                                <th class="ps-4">Materia</th>
+
+                                <th>Código</th>
+
+                                <th>Docente</th>
+
+                                <th class="text-end pe-4">Acciones</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabla-materias"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div id="sec-inscripciones" style="display:none;">
+
+        
+
+        <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+
+            <h6 class="text-muted fw-bold mb-3 small text-uppercase"><i class="bi bi-person-plus"></i> Inscripción Rápida (Individual)</h6>
+
+            <div class="row g-2">
+
+                <div class="col-md-5">
+
+                    <input type="email" id="i-estudiante" class="form-control form-control-sm" placeholder="Email Estudiante">
+
+                </div>
+
+                <div class="col-md-5">
+
+                    <input type="text" id="i-codigo" class="form-control form-control-sm" placeholder="Código Materia">
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button class="btn btn-warning btn-sm w-100 fw-bold" onclick="inscribir()">Inscribir</button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card shadow-sm border-primary">
+
+            <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+
+                <span><i class="bi bi-people-fill"></i> Inscripción Masiva</span>
+
+                <button onclick="cargarDatosMasivos()" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-clockwise"></i> Recargar</button>
+
+            </div>
+
+            <div class="card-body">
+
+                
+
+                <div class="mb-3">
+
+                    <label class="form-label fw-bold">1. Selecciona la Materia destino:</label>
+
+                    <select id="select-materia-masiva" class="form-select border-primary bg-light">
+
+                        <option selected disabled>Cargando materias...</option>
+
+                    </select>
+
+                </div>
+
+
+                <label class="form-label fw-bold">2. Selecciona los Estudiantes a inscribir:</label>
+
+                <div class="table-responsive border rounded" style="max-height: 400px; overflow-y: auto;">
+
+                    <table class="table table-hover mb-0 align-middle table-sm">
+
+                        <thead class="table-light sticky-top">
+
+                            <tr>
+
+                                <th style="width: 50px;" class="text-center">
+
+                                    <input type="checkbox" id="check-all" class="form-check-input" onclick="toggleAll(this)">
+
+                                </th>
+
+                                <th>Nombre Estudiante</th>
+
+                                <th>Email</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="lista-estudiantes-masiva">
+
+                            <tr><td colspan="3" class="text-center text-muted py-3">Cargando estudiantes...</td></tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div class="d-grid mt-3">
+
+                    <button onclick="procesarInscripcionMasiva()" class="btn btn-primary btn-lg fw-bold">
+
+                        <i class="bi bi-check-circle-fill"></i> INSCRIBIR SELECCIONADOS
+
+                    </button>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    if (!user || user.role !== 'ADMIN') window.location.href = 'index.html';
+
+
+    let rolActual = 'ESTUDIANTE';
+
+    cargarListaUsuarios('ESTUDIANTE', null);
+
+
+    function showSection(id) {
+
+        document.getElementById('sec-users').style.display = 'none';
+
+        document.getElementById('sec-materias').style.display = 'none';
+
+        document.getElementById('sec-inscripciones').style.display = 'none';
+
+        document.querySelectorAll('#adminTabs .nav-link').forEach(btn => btn.classList.remove('active'));
+
+        
+
+        document.getElementById('sec-' + id).style.display = 'block';
+
+        event.currentTarget.classList.add('active');
+
+
+        if (id === 'materias') cargarListaMaterias();
+
+        if (id === 'inscripciones') cargarDatosMasivos(); 
+
+    }
+
+
+    // --- GESTIÓN USUARIOS ---
+
+    async function cargarListaUsuarios(rol, btn) {
+
+        rolActual = rol;
+
+        if(btn) {
+
+            document.querySelectorAll('.card-header-tabs .nav-link').forEach(b => b.classList.remove('active'));
+
+            btn.classList.add('active');
+
+        }
+
+        const tbody = document.getElementById('tabla-usuarios');
+
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">Cargando...</td></tr>';
+
+
+        try {
+
+            const res = await fetch(`/api/admin/usuarios?rol=${rol}`, { headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            const data = await res.json();
+
+            tbody.innerHTML = '';
+
+            if(data.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Vacio</td></tr>'; return; }
+
+
+            data.forEach(u => {
+
+                let badge = rol === 'DOCENTE' ? `<span class="badge bg-info text-dark">${u.info}</span>` : `<small class="text-muted">${u.info}</small>`;
+
+                tbody.innerHTML += `
+
+                    <tr>
+
+                        <td class="ps-4 fw-bold">${u.nombre}</td><td>${u.email}</td><td>${badge}</td>
+
+                        <td class="text-end pe-4">
+
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editarUsuario('${u.id}', '${u.nombre}', '${u.email}')"><i class="bi bi-pencil"></i></button>
+
+                            <button class="btn btn-sm btn-outline-danger" onclick="eliminarUsuario('${u.id}')"><i class="bi bi-trash"></i></button>
+
+                        </td>
+
+                    </tr>`;
+
+            });
+
+        } catch(e) { console.error(e); }
+
+    }
+
+
+    async function editarUsuario(id, n, e) {
+
+        const { value: v } = await Swal.fire({
+
+            title: 'Editar Usuario', html: `<input id="sw-n" class="form-control mb-2" value="${n}"><input id="sw-e" class="form-control" value="${e}">`,
+
+            showCancelButton: true, preConfirm: () => ({ nombre: document.getElementById('sw-n').value, email: document.getElementById('sw-e').value })
+
+        });
+
+        if (v) {
+
+            await fetch(`/api/admin/usuarios/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + user.token }, body: JSON.stringify(v) });
+
+            cargarListaUsuarios(rolActual, document.querySelector('.card-header-tabs .active'));
+
+        }
+
+    }
+
+
+    async function eliminarUsuario(id) {
+
+        if((await Swal.fire({ title: '¿Borrar?', icon: 'warning', showCancelButton: true })).isConfirmed) {
+
+            const res = await fetch(`/api/admin/usuarios/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            if(res.ok) cargarListaUsuarios(rolActual, document.querySelector('.card-header-tabs .active'));
+
+            else Swal.fire('Error', await res.text(), 'error');
+
+        }
+
+    }
+
+
+    // --- GESTIÓN MATERIAS ---
+
+    async function cargarListaMaterias() {
+
+        const tbody = document.getElementById('tabla-materias');
+
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">Cargando...</td></tr>';
+
+        try {
+
+            const res = await fetch(`/api/admin/materias`, { headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            const data = await res.json();
+
+            tbody.innerHTML = '';
+
+            if(data.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No hay materias</td></tr>'; return; }
+
+
+            data.forEach(m => {
+
+                tbody.innerHTML += `
+
+                    <tr>
+
+                        <td class="ps-4 fw-bold">${m.nombre}</td><td>${m.codigo}</td><td>${m.docente}</td>
+
+                        <td class="text-end pe-4">
+
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editarMateria('${m.id}', '${m.nombre}', '${m.codigo}', '${m.emailDocente}')"><i class="bi bi-pencil"></i></button>
+
+                            <button class="btn btn-sm btn-outline-danger" onclick="eliminarMateria('${m.id}')"><i class="bi bi-trash"></i></button>
+
+                        </td>
+
+                    </tr>`;
+
+            });
+
+        } catch(e) { console.error(e); }
+
+    }
+
+
+    async function editarMateria(id, nombre, codigo, emailDocente) {
+
+        const { value: v } = await Swal.fire({
+
+            title: 'Editar Materia',
+
+            html: `
+
+                <label class="small text-muted">Nombre</label><input id="sw-m-n" class="form-control mb-2" value="${nombre}">
+
+                <label class="small text-muted">Código</label><input id="sw-m-c" class="form-control mb-2" value="${codigo}">
+
+                <label class="small text-muted">Email Docente Encargado</label><input id="sw-m-d" class="form-control" value="${emailDocente}">
+
+            `,
+
+            showCancelButton: true,
+
+            preConfirm: () => ({ 
+
+                nombreMateria: document.getElementById('sw-m-n').value, 
+
+                codigoMateria: document.getElementById('sw-m-c').value, 
+
+                emailDocente: document.getElementById('sw-m-d').value 
+
+            })
+
+        });
+
+        
+
+        if (v) {
+
+            const res = await fetch(`/api/admin/materias/${id}`, { 
+
+                method: 'PUT', 
+
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + user.token }, 
+
+                body: JSON.stringify(v) 
+
+            });
+
+            if(res.ok) { Swal.fire('Éxito', 'Materia actualizada', 'success'); cargarListaMaterias(); }
+
+            else Swal.fire('Error', await res.text(), 'error');
+
+        }
+
+    }
+
+
+    async function eliminarMateria(id) {
+
+        if((await Swal.fire({ title: '¿Borrar Materia?', text: 'Cuidado: Esto borrará el historial de asistencias de esta materia.', icon: 'warning', showCancelButton: true })).isConfirmed) {
+
+            const res = await fetch(`/api/admin/materias/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            if(res.ok) { Swal.fire('Eliminado', '', 'success'); cargarListaMaterias(); }
+
+            else Swal.fire('Error', await res.text(), 'error');
+
+        }
+
+    }
+
+
+    // --- FUNCIONES DE CREAR (POST) ---
+
+    async function crearUsuario() {
+
+        await postData('/api/admin/usuarios', {
+
+            nombre: document.getElementById('u-nombre').value, email: document.getElementById('u-email').value,
+
+            password: document.getElementById('u-pass').value, rol: document.getElementById('u-rol').value
+
+        });
+
+        if(document.getElementById('sec-users').style.display !== 'none') 
+
+            cargarListaUsuarios(document.getElementById('u-rol').value, null);
+
+    }
+
+    async function crearMateria() {
+
+        await postData('/api/admin/materias', {
+
+            nombreMateria: document.getElementById('m-nombre').value, codigoMateria: document.getElementById('m-codigo').value,
+
+            emailDocente: document.getElementById('m-docente').value
+
+        });
+
+        cargarListaMaterias();
+
+    }
+
+    async function inscribir() {
+
+        await postData('/api/admin/inscripciones', {
+
+            emailEstudiante: document.getElementById('i-estudiante').value, codigoMateria: document.getElementById('i-codigo').value
+
+        });
+
+    }
+
+
+    // --- INSCRIPCIÓN MASIVA ---
+
+    async function cargarDatosMasivos() {
+
+        await cargarMateriasEnSelect();
+
+        await cargarEstudiantesEnTabla();
+
+    }
+
+
+    async function cargarMateriasEnSelect() {
+
+        const select = document.getElementById('select-materia-masiva');
+
+        try {
+
+            const res = await fetch('/api/admin/materias', { headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            const materias = await res.json();
+
+            select.innerHTML = '<option selected disabled value="">-- Selecciona una Materia --</option>';
+
+            materias.forEach(m => {
+
+                select.innerHTML += `<option value="${m.id}">${m.codigo} - ${m.nombre}</option>`;
+
+            });
+
+        } catch(e) { console.error(e); }
+
+    }
+
+
+    async function cargarEstudiantesEnTabla() {
+
+        const tbody = document.getElementById('lista-estudiantes-masiva');
+
+        try {
+
+            const res = await fetch('/api/admin/usuarios/estudiantes', { headers: { 'Authorization': 'Bearer ' + user.token } });
+
+            const estudiantes = await res.json();
+
+            
+
+            tbody.innerHTML = '';
+
+            if(estudiantes.length === 0) {
+
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center">No hay estudiantes registrados</td></tr>';
+
+                return;
+
+            }
+
+
+            estudiantes.forEach(est => {
+
+                tbody.innerHTML += `
+
+                    <tr>
+
+                        <td class="text-center">
+
+                            <input type="checkbox" class="form-check-input check-alumno" value="${est.id}">
+
+                        </td>
+
+                        <td>${est.nombreCompleto}</td>
+
+                        <td class="text-muted small">${est.email}</td>
+
+                    </tr>
+
+                `;
+
+            });
+
+        } catch(e) { console.error(e); }
+
+    }
+
+
+    function toggleAll(source) {
+
+        const checkboxes = document.querySelectorAll('.check-alumno');
+
+        checkboxes.forEach(cb => cb.checked = source.checked);
+
+    }
+
+
+    async function procesarInscripcionMasiva() {
+
+        const materiaId = document.getElementById('select-materia-masiva').value;
+
+        if(!materiaId) return Swal.fire('Error', 'Debes seleccionar una materia', 'error');
+
+
+        const checkboxes = document.querySelectorAll('.check-alumno:checked');
+
+        const ids = Array.from(checkboxes).map(cb => cb.value);
+
+
+        if(ids.length === 0) return Swal.fire('Atención', 'No has seleccionado ningún estudiante', 'warning');
+
+
+        try {
+
+            const response = await fetch('/api/admin/inscripciones/masiva', {
+
+                method: 'POST',
+
+                headers: { 
+
+                    'Content-Type': 'application/json',
+
+                    'Authorization': 'Bearer ' + user.token
+
+                },
+
+                body: JSON.stringify({ materiaId: materiaId, estudiantesIds: ids })
+
+            });
+
+
+            if(response.ok) {
+
+                Swal.fire('Éxito', `Se inscribieron ${ids.length} estudiantes correctamente.`, 'success');
+
+                document.getElementById('check-all').checked = false;
+
+                toggleAll({checked: false});
+
+            } else {
+
+                const data = await response.json();
+
+                Swal.fire('Error', data.error || 'No se pudo procesar', 'error');
+
+            }
+
+        } catch(e) {
+
+            Swal.fire('Error', 'Fallo de conexión', 'error');
+
+        }
+
+    }
+
+
+    async function postData(url, data) {
+
+        try {
+
+            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + user.token }, body: JSON.stringify(data) });
+
+            const text = await res.text();
+
+            if(res.ok) alert("✅ Éxito");
+
+            else alert("❌ " + text);
+
+        } catch(e) { alert("Error de conexión"); }
+
+    }
+
+
+    function logout() { localStorage.removeItem('user'); window.location.href = 'index.html'; }
+
+</script>
+
+</body>
+
+</html>
