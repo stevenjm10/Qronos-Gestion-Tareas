@@ -299,6 +299,8 @@
 
     let datosAsistenciaCache = []; // Variable global para guardar los datos y exportarlos
 
+    let materiaExportacion = ''; // Materia de la sesión cargada, para nombrar el archivo exportado
+
 
     cargarMisMaterias();
 
@@ -621,6 +623,8 @@
 
             datosAsistenciaCache = lista; // GUARDAMOS LOS DATOS PARA EL EXCEL
 
+            materiaExportacion = obtenerMateriaSeleccionada();
+
             
 
             tbody.innerHTML = '';
@@ -688,6 +692,36 @@
     }
 
 
+    // --- NOMBRE DEL ARCHIVO EXPORTADO ---
+
+    // Devuelve el texto "CÓDIGO - Nombre" de la materia de la tabla cargada:
+    // la del historial si hay una fecha elegida, si no la de la clase en curso.
+    function obtenerMateriaSeleccionada() {
+        const fechaHistorial = document.getElementById('historial-fecha');
+        const usarHistorial = fechaHistorial.value && !fechaHistorial.disabled;
+        const select = document.getElementById(usarHistorial ? 'historial-materia' : 'select-materia');
+        const opcion = select.options[select.selectedIndex];
+        return opcion && opcion.value ? opcion.text : 'materia';
+    }
+
+    // Fecha AAAA-MM-DD en hora local (toISOString usaría UTC y cambiaría el día en clases nocturnas)
+    function fechaLocal(fecha) {
+        const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+        const dia = String(fecha.getDate()).padStart(2, '0');
+        return `${fecha.getFullYear()}-${mes}-${dia}`;
+    }
+
+    // "ISW-401 - Arquitectura de Software" -> "ISW-401_Arquitectura-de-Software"
+    function normalizarParaArchivo(texto) {
+        return texto
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+-\s+/, '_')
+            .replace(/[^A-Za-z0-9_-]+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^[-_]+|[-_]+$/g, '');
+    }
+
+
     // --- FUNCIÓN NUEVA: DESCARGAR EXCEL ---
 
     function descargarExcel() {
@@ -732,9 +766,11 @@
         XLSX.utils.book_append_sheet(wb, ws, "Asistencia");
 
 
-        // 5. Generamos el nombre del archivo con la fecha de hoy
+        // 5. Nombre del archivo: materia y fecha de la sesión (no la fecha de descarga)
 
-        const nombreArchivo = `Reporte_Asistencia_${new Date().toISOString().slice(0,10)}.xlsx`;
+        const fechaSesion = fechaLocal(new Date(datosAsistenciaCache[0].horaRegistro));
+
+        const nombreArchivo = `asistencia_${normalizarParaArchivo(materiaExportacion)}_${fechaSesion}.xlsx`;
 
 
         // 6. Descargamos
